@@ -1,0 +1,18 @@
+# Agentic AI Templates
+
+AI backend templates for the build kit (`agentic-features`): each folder is a project starting
+point with `CLAUDE.md`, `AGENTS.md`, `context/` (architecture, rules, feature specs, tracker)
+and `.claude/skills/` (`setup`, `build`, `review`, `solve`).
+
+| Template | Stack | What it is |
+| --- | --- | --- |
+| `rag-python-api` | FastAPI · PostgreSQL + pgvector · arq · Voyage embeddings + rerank · Claude (`anthropic`) · Ragas | multi-tenant RAG API: ingestion, hybrid retrieval, cited answers, conversations, guardrails, cost tracking, evals |
+| `rag-typescript-api` | Hono · Drizzle + pgvector · BullMQ · Voyage · Claude (`@anthropic-ai/sdk`) | the same RAG API for TypeScript teams |
+| `agent-python` | FastAPI · Claude Managed Agents · custom tools · approvals · MCP (FastMCP) | multi-tenant agent API: sessions + streaming, business tools, human approval, memory, budgets, scenario evals |
+
+Every AI template adds `context/ai-rules.md` (models, prompts, untrusted content, cost, evals)
+and gate 8 — **evals**: a change to a prompt, model, retrieval setting, agent or tool must keep
+the eval scores within tolerance of the accepted baseline.
+
+Start: copy a template folder, run `/setup`, then `build FEAT-01`.
+Skills are synced from `agentic-features` (`python3 scripts/sync_skills.py`); never edit the copies here.

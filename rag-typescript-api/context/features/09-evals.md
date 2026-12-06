@@ -1,0 +1,41 @@
+# Feature 09 — Evals & Quality Gate
+
+- Feature ID: FEAT-09
+- Status: todo
+- Depends on: FEAT-05, FEAT-06
+- App: `rag-typescript-api`
+
+> Build it with "build FEAT-09"; `/review 09` records what works.
+
+## Goal
+
+Prove answer quality with numbers: a golden dataset, automatic metrics, baselines, and a regression gate.
+
+## Capabilities
+
+`[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
+
+- [ ] `evals/datasets/` holds a smoke set (≤ 20) and a full set of questions with expected sources / key facts, built with the developer.
+- [ ] The runner reports faithfulness, answer relevancy, context precision and citation coverage, plus cost and latency per case.
+- [ ] Results are saved under `evals/baselines/` with the prompt version, models and retrieval settings that produced them.
+- [ ] A run compares against the last accepted baseline and exits non-zero on a regression beyond the tolerance in `context/ai-rules.md`.
+- [ ] Thumbs-down answers from FEAT-06 can be exported into the dataset after developer review.
+- [ ] `pnpm lint`, `tsc --noEmit`, `pnpm build`, and `pnpm test` pass.
+
+## Contract
+
+Tables in `context/database.md` (filled at `/setup` or before this feature is built); endpoints
+registered in `context/api-context.md`; model, prompt and eval rules in `context/ai-rules.md`.
+
+## Notes
+
+None.
+
+## Implementation home
+
+Per `context/architecture.md` § Folder structure; specs at the mirrored path in `test/`
+(§ Test structure). AI behaviour per `context/ai-rules.md`.
+
+## Check log
+
+<!-- Written by /review. Leave empty. -->
