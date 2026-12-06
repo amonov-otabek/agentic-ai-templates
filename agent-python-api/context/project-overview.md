@@ -1,6 +1,6 @@
 # Project Overview
 
-Planned foundation of the `agent-python` template. Every agent reads this before any feature work.
+Planned foundation of the `agent-python-api` template. Every agent reads this before any feature work.
 
 ## What we are building
 

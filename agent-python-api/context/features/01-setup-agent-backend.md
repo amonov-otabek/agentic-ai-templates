@@ -3,7 +3,7 @@
 - Feature ID: FEAT-01
 - Status: todo
 - Depends on: none (the foundation)
-- App: `agent-python`
+- App: `agent-python-api`
 
 > Build it with "build FEAT-01"; `/review 01` records what works.
 

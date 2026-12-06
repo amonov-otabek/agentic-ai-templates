@@ -2,7 +2,7 @@
 
 HARD CONTRACT: file placement, stack choices, and boundary rules here are
 non-negotiable for agents — the gates reject violations. This is the planned
-foundation for the `agent-python` template; keep it locked. AI behaviour (models, prompts,
+foundation for the `agent-python-api` template; keep it locked. AI behaviour (models, prompts,
 untrusted content, evals) is in `context/ai-rules.md`.
 
 ## Stack

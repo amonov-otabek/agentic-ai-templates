@@ -1,23 +1,23 @@
-# Feature 07 — Memory & Knowledge
+# Feature 08 — Usage, Budgets & Observability
 
-- Feature ID: FEAT-07
+- Feature ID: FEAT-08
 - Status: todo
 - Depends on: FEAT-03
-- App: `agent-python`
+- App: `agent-python-api`
 
-> Build it with "build FEAT-07"; `/review 07` records what works.
+> Build it with "build FEAT-08"; `/review 08` records what works.
 
 ## Goal
 
-Let agents remember across sessions and use the workspace's documents, without crossing tenants.
+See and cap what agents cost: per-workspace usage, session budgets, and traces.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] A memory store per workspace (Managed Agents memory) is attached to that workspace's sessions only.
-- [ ] Workspace documents can be mounted as session resources or searched through an MCP tool; the choice per agent is recorded in its config.
-- [ ] Users can view and delete what the agent remembers about their workspace.
+- [ ] Usage per conversation and per workspace (tokens, session runtime, estimated cost) is stored and exposed at `GET /usage`.
+- [ ] Session budgets cap each session; per-workspace daily budgets block new turns with 429 `BUDGET_EXCEEDED`.
+- [ ] Traces link the HTTP request, the session events and custom tool executions; the Console session viewer link is stored per conversation.
 - [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.
 
 ## Contract

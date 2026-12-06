@@ -1,6 +1,6 @@
 # Project Standards
 
-Implementation rules for all code in `agent-python`. Backend-only project — UI rules do not apply.
+Implementation rules for all code in `agent-python-api`. Backend-only project — UI rules do not apply.
 AI-specific rules are in `context/ai-rules.md`. Treat as locked.
 
 ## Engineering mindset
