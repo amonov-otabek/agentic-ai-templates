@@ -18,9 +18,10 @@ untrusted content, evals) is in `context/ai-rules.md`.
 | Cache / queue    | Redis 7 (`ioredis`) + **BullMQ** workers                          | cache, rate limits, ingestion jobs |
 | Object storage   | S3-compatible (`@aws-sdk/client-s3`)                              | uploaded source files |
 | Parsing / chunking | `pdfjs-dist`, `mammoth` (docx), own `chunker.ts` (token-aware, overlap) | load + split documents |
-| Embeddings       | Voyage AI (`voyageai`) behind an `Embedder` interface — Anthropic has no embeddings API | vectors |
-| Reranking        | Voyage rerank behind a `Reranker` interface                        | second-stage ranking |
-| LLM              | Claude via `@anthropic-ai/sdk`, model from `LLM_MODEL`            | answers with citations |
+| Embeddings       | `Embedder` interface — adapters: Voyage AI (`voyageai`, default) and Ollama (`/api/embed`); Anthropic has no embeddings API | vectors |
+| Reranking        | `Reranker` interface — adapters: Voyage rerank (default) or none | second-stage ranking |
+| LLM              | `LLMClient` interface — adapters: Claude via `@anthropic-ai/sdk` (default) and Ollama via the official `ollama` library; chosen by `LLM_PROVIDER` | answers with citations |
+| Local models (optional) | Ollama server (Docker, GPU profile) — only when a provider is set to `ollama` | local inference |
 | Validation       | Zod                                                               | input + env |
 | Auth             | JWT (`jose`) + workspace API keys (hashed)                         | identity, tenancy |
 | Observability    | `pino` + OpenTelemetry (`@opentelemetry/sdk-node`)                 | logs, traces |
@@ -47,6 +48,8 @@ Package manager: **pnpm** (single `pnpm-lock.yaml`).
 | Migrate | `pnpm db:migrate` |
 | New migration | `pnpm db:generate` |
 | Full dev stack | `docker compose -f docker/compose/docker-compose.dev.yml up` |
+| Dev stack with local models | `docker compose -f docker/compose/docker-compose.dev.yml --profile ollama up` |
+| Pull a local model | `docker compose exec ollama ollama pull <model:tag>` |
 
 Build, `/review` and `/solve` run exactly these — keep them accurate.
 
@@ -59,7 +62,7 @@ src/
 ├── configs/                   ← env (Zod), database (Drizzle), redis, storage, llm, embeddings
 ├── database/                  ← schema/*.ts (Drizzle tables), migrations/ (drizzle-kit)
 ├── prompts/                   ← versioned prompt files + loader
-├── llm/                       ← client.ts (Anthropic client), usage.ts (cost + spans), fallbacks
+├── llm/                       ← client.ts (LLMClient interface), anthropic.ts, ollama.ts, usage.ts (cost + spans)
 ├── retrieval/                 ← embedder.ts, reranker.ts, hybrid.ts (vector + keyword + RRF), chunker.ts
 ├── workers/                   ← BullMQ queues + ingestion processors
 ├── modules/<name>/            ← one folder per domain module (see Module shape)
@@ -143,5 +146,5 @@ Locked decisions agents must not re-litigate.
 - **pgvector in Postgres, not a separate vector DB** — one database, transactional with metadata, tenant filters in SQL.
 - **Hybrid retrieval** — vector + full-text, fused with reciprocal rank fusion, then reranked.
 - **Official `@anthropic-ai/sdk` for generation** — no Vercel AI SDK or other wrapper; first-party features (citations, caching, fallbacks) land there first.
-- **Provider interfaces for embeddings and reranking** — Voyage is the default adapter.
+- **Provider interfaces for generation, embeddings and reranking** — Claude + Voyage are the defaults; Ollama is the local option, chosen by config. Swapping providers changes one adapter and requires its own eval baseline.
 - **BullMQ on Redis for jobs** — no Kafka/RabbitMQ in this template; add them only by developer decision.

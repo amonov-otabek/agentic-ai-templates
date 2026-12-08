@@ -17,9 +17,10 @@ untrusted content, evals) is in `context/ai-rules.md`.
 | Cache / queue    | Redis 7 (`redis` async) + **arq** workers                         | cache, rate limits, ingestion jobs |
 | Object storage   | S3-compatible (`aioboto3`)                                        | uploaded source files |
 | Parsing / chunking | LlamaIndex **core only** (`llama-index-core` readers + node parsers), `pypdf`, `python-docx` | load + split documents |
-| Embeddings       | Voyage AI (`voyageai`) behind an `Embedder` protocol — Anthropic has no embeddings API | vectors |
-| Reranking        | Voyage rerank behind a `Reranker` protocol                         | second-stage ranking |
-| LLM              | Claude via `anthropic` (Python SDK), model from `LLM_MODEL`       | answers with citations |
+| Embeddings       | `Embedder` interface — adapters: Voyage AI (`voyageai`, default) and Ollama (`/api/embed`); Anthropic has no embeddings API | vectors |
+| Reranking        | `Reranker` interface — adapters: Voyage rerank (default) or none | second-stage ranking |
+| LLM              | `LLMClient` interface — adapters: Claude via `anthropic` (default) and Ollama via the official `ollama` library; chosen by `LLM_PROVIDER` | answers with citations |
+| Local models (optional) | Ollama server (Docker, GPU profile) — only when a provider is set to `ollama` | local inference |
 | Validation       | Pydantic v2 + pydantic-settings                                   | input + env |
 | Auth             | JWT (`pyjwt`) + workspace API keys (hashed)                        | identity, tenancy |
 | Observability    | `structlog` + OpenTelemetry (`opentelemetry-instrumentation-fastapi`) | logs, traces |
@@ -45,6 +46,8 @@ Dependency manager: **uv** (`uv.lock`). Do not mix it with `requirements*.txt`.
 | Migrate | `uv run alembic upgrade head` |
 | New migration | `uv run alembic revision --autogenerate -m "<desc>"` |
 | Full dev stack | `docker compose -f docker/compose/docker-compose.dev.yml up` |
+| Dev stack with local models | `docker compose -f docker/compose/docker-compose.dev.yml --profile ollama up` |
+| Pull a local model | `docker compose exec ollama ollama pull <model:tag>` |
 
 Build, `/review` and `/solve` run exactly these — keep them accurate.
 
@@ -56,7 +59,7 @@ app/
 ├── configs/                   ← settings (pydantic-settings), database, redis, storage, llm, embeddings
 ├── database/                  ← engine/session, base (mixins), migrations/ (Alembic)
 ├── prompts/                   ← versioned prompt files (answer.md, rewrite.md, …) + loader
-├── llm/                       ← client.py (Anthropic client), usage.py (cost + spans), fallbacks
+├── llm/                       ← client.py (LLMClient interface), anthropic.py, ollama.py, usage.py (cost + spans)
 ├── retrieval/                 ← embedder.py, reranker.py, hybrid.py (vector + keyword + RRF)
 ├── workers/                   ← arq settings + ingestion jobs
 ├── modules/<name>/            ← one package per domain module (see Module shape)
@@ -144,5 +147,5 @@ Locked decisions agents must not re-litigate.
 - **pgvector in Postgres, not a separate vector DB** — one database, transactional with metadata, tenant filters in SQL.
 - **Hybrid retrieval** — vector + full-text, fused with reciprocal rank fusion, then reranked.
 - **Official Anthropic SDK for generation** — LlamaIndex is used for loading and chunking only.
-- **Provider protocols for embeddings and reranking** — Voyage is the default adapter; swapping providers changes one adapter.
+- **Provider interfaces for generation, embeddings and reranking** — Claude + Voyage are the defaults; Ollama is the local option, chosen by config. Swapping providers changes one adapter and requires its own eval baseline.
 - **arq on Redis for jobs** — no Kafka/RabbitMQ in this template; add them only by developer decision.

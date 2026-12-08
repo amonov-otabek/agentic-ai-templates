@@ -17,7 +17,7 @@ Prove answer quality with numbers: a golden dataset, automatic metrics, baseline
 
 - [ ] `evals/datasets/` holds a smoke set (≤ 20) and a full set of questions with expected sources / key facts, built with the developer.
 - [ ] The runner reports faithfulness, answer relevancy, context precision and citation coverage, plus cost and latency per case.
-- [ ] Results are saved under `evals/baselines/` with the prompt version, models and retrieval settings that produced them.
+- [ ] Results are saved under `evals/baselines/<llm-provider>-<model>__<embedding-model>/` with the prompt version and retrieval settings; each provider/model combination has its own baseline and the runner can compare two combinations side by side.
 - [ ] A run compares against the last accepted baseline and exits non-zero on a regression beyond the tolerance in `context/ai-rules.md`.
 - [ ] Thumbs-down answers from FEAT-06 can be exported into the dataset after developer review.
 - [ ] `pnpm lint`, `tsc --noEmit`, `pnpm build`, and `pnpm test` pass.

@@ -19,6 +19,7 @@ Answer a question from retrieved knowledge with Claude, citing the sources, stre
 - [ ] `POST /chat/answer?stream=true` streams over SSE: text deltas, then a final event with citations and usage.
 - [ ] With no relevant chunks above the threshold, the answer says the knowledge base has no answer — no unsupported claim.
 - [ ] The system prompt and instructions come from the versioned prompt file and are cached (`cache_read_input_tokens` > 0 on repeated calls in tests with a recorded response).
+- [ ] With `LLM_PROVIDER=ollama` the same endpoints work: the adapter asks for JSON with source ids, validates them against the retrieved chunks, and returns the same `citations` shape; invalid sources are retried once, then `NO_ANSWER`.
 - [ ] `refusal` and `max_tokens` stop reasons return defined error codes / partial-answer flags instead of crashing.
 - [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.
 

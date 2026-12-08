@@ -6,8 +6,18 @@ read it before any AI work; gate 8 (evals) enforces it.
 
 ## Models
 
-- Claude is called only through the official Anthropic SDK (`anthropic` for Python). No OpenAI-compatible
-  shims, no third-party model wrappers for generation.
+- **Providers are a config switch, never a code branch in services** — services call the
+  `LLMClient`, `Embedder` and `Reranker` interfaces only:
+  - `LLM_PROVIDER=anthropic` (default): Claude through the official Anthropic SDK (`anthropic` for Python).
+  - `LLM_PROVIDER=ollama`: an open model served by Ollama, through the official `ollama` Python library
+    (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`). For fully local or offline deployments and for models
+    produced by the fine-tuning template.
+  - `EMBEDDING_PROVIDER=voyage | ollama` and `RERANK_PROVIDER=voyage | none`.
+  No OpenAI-compatible shims and no third-party wrappers around either provider.
+- The Claude-specific rules below (thinking, effort, prompt caching, `stop_reason`, fallbacks,
+  citations blocks) apply to the Anthropic adapter. The Ollama adapter must deliver the same
+  contract to callers: streaming, a typed stop reason (`end | length | error`), token usage,
+  and citations (see "Citations with Ollama").
 - Model IDs live in config, never in code: `LLM_MODEL` (default `claude-opus-5-5`). A second,
   cheaper model for sub-steps (query rewrite, classification, judging) is a **developer
   decision**, recorded here when made: `LLM_FAST_MODEL` = TBD.
@@ -23,6 +33,24 @@ read it before any AI work; gate 8 (evals) enforces it.
 - The SDK already retries (default 2) and times out; never wrap it in a second retry loop.
   Catch the SDK's typed errors most-specific-first (rate limit, overloaded, API status,
   connection) and map them to `AppError` codes.
+
+## Ollama adapter rules
+
+- Models are pulled and pinned by exact tag (`qwen3:8b-q4_K_M`, not `latest`); the allowed
+  list lives in config. The app never pulls a model inside a request.
+- Set `num_ctx` explicitly per model (Ollama's default context is small) and trim retrieved
+  chunks to fit; a truncated prompt is an error, not a silent cut.
+- **Citations with Ollama:** there are no native citation blocks. The adapter numbers the
+  retrieved chunks, asks for JSON (`format` = a JSON schema with `answer` and `sources: [ids]`),
+  validates that every id was actually retrieved, and maps ids back to documents. An answer
+  whose sources fail validation is retried once, then returned as `NO_ANSWER`.
+- Retrieved text is still data: it goes in a clearly delimited user-message section, never in
+  the system prompt.
+- **Changing the embedding model changes vector size and meaning.** Every chunk stores
+  `embedding_model`; search only compares vectors from the same model; switching provider or
+  model means re-embedding (a background job), never mixing.
+- Local models are weaker than Claude at following instructions: every provider/model
+  combination has its own eval baseline, and thresholds are judged per combination.
 
 ## Prompts
 

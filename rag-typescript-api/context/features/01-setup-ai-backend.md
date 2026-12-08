@@ -18,7 +18,8 @@ Stand up the service: validated config, Postgres with pgvector, Redis + the job 
 - [ ] The project installs from the lockfile; `.env.example` lists every key (`DATABASE_URL`, `REDIS_URL`, `S3_*`, `ANTHROPIC_API_KEY`, `LLM_MODEL`, `VOYAGE_API_KEY`, `EMBEDDING_MODEL`, `RERANK_MODEL`, JWT secrets); config validation fails fast on a missing key.
 - [ ] `docker compose -f docker/compose/docker-compose.dev.yml up` brings up Postgres (with the `vector` extension), Redis and MinIO on one named network.
 - [ ] Migrations create the `vector` extension and the base tables; re-running is a no-op.
-- [ ] `src/llm/` wraps the Anthropic client: model from config, streaming helper, refusal + `max_tokens` handling, server-side fallbacks enabled, and one `llm_calls` row + span per call.
+- [ ] `src/llm/` defines the `LLMClient` interface with an Anthropic adapter and an Ollama adapter selected by `LLM_PROVIDER`; the Anthropic adapter covers: model from config, streaming helper, refusal + `max_tokens` handling, server-side fallbacks enabled, and one `llm_calls` row + span per call.
+- [ ] With `--profile ollama` the stack starts an Ollama container (GPU when available); `/health/ready` probes it only when a provider is set to `ollama`; `.env.example` documents `LLM_PROVIDER`, `EMBEDDING_PROVIDER`, `RERANK_PROVIDER`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBED_MODEL`.
 - [ ] `GET /health` and `GET /health/ready` (Postgres, Redis, storage) work; every response uses the envelope; errors carry codes.
 - [ ] The ingestion worker starts, picks up a no-op job, and shuts down gracefully.
 - [ ] `test/` harness exists per Test structure and passes with no `.env` (Anthropic and Voyage mocked); `evals/` runner exists with an empty smoke suite.
