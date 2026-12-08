@@ -4,6 +4,7 @@
 - Status: todo
 - Depends on: none (the foundation)
 - App: `rag-python-api`
+- Contract: not needed (project scaffold — health endpoints only)
 
 > Build it with "build FEAT-01"; `/review 01` records what works.
 

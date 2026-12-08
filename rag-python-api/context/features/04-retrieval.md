@@ -4,6 +4,7 @@
 - Status: todo
 - Depends on: FEAT-03
 - App: `rag-python-api`
+- Contract: pending
 
 > Build it with "build FEAT-04"; `/review 04` records what works.
 

@@ -4,6 +4,7 @@
 - Status: todo
 - Depends on: FEAT-04, FEAT-05
 - App: `local-llm-api`
+- Contract: pending
 
 > Build it with "build FEAT-07"; `/review 07` records what works.
 

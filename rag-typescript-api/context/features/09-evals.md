@@ -4,6 +4,7 @@
 - Status: todo
 - Depends on: FEAT-05, FEAT-06
 - App: `rag-typescript-api`
+- Contract: pending
 
 > Build it with "build FEAT-09"; `/review 09` records what works.
 

@@ -4,6 +4,7 @@
 - Status: todo
 - Depends on: FEAT-06 (conversations), FEAT-07 (guardrails)
 - App: `rag-python-api`
+- Contract: pending
 
 > Build it with "build FEAT-11"; `/review 11` records what works.
 
