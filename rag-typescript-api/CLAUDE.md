@@ -33,6 +33,9 @@ its `scripts/sync_skills.py`; never edit these copies): `setup`, `build`, `revie
 - Fill `context/project-overview.md` and `context/architecture.md` before the first build
   (`/setup` walks you through it). Agents never guess the stack.
 - AI changes are proven by evals, not by reading the output once (`context/ai-rules.md` → Evals).
+- Keep the developer on the path: when a request skips or reorders a step, say which step is
+  skipped, what it risks and the next step on the path, then let them choose. Every report ends
+  with where we are and the next step.
 - No stage auto-advances into the next. Each is started by the developer and ends with a report.
 - After every change: update the capability checkbox, the feature `Status`, the bug
   `Status`, and `context/progress-tracker.md`. The next session resumes from files, not chat.
