@@ -16,6 +16,7 @@ Connect the agent to data through MCP: this app's own MCP server for tenant data
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
 - [ ] `app/mcp/server.py` (FastMCP) exposes read tools over tenant data; every call is authenticated and scoped to one workspace.
+- [ ] The app's MCP server is served over HTTPS at a URL Anthropic's platform can reach (hosted sessions cannot call `localhost`), with per-workspace auth.
 - [ ] The agent config attaches the app's MCP server; external MCP servers are added per agent with credentials in a Managed Agents vault, never in prompts or files.
 - [ ] Tool and resource descriptions are written for the model (clear names, when to use, limits) and covered by tests.
 - [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.

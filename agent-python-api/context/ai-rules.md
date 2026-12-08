@@ -35,6 +35,8 @@ read it before any AI work; gate 8 (evals) enforces it.
   (`output_config.format`) or tool schemas with `strict: true` for machine-readable output.
 - Forced `tool_choice` (`any` / named tool) is rejected on current models: use `auto` +
   `strict: true` + an explicit instruction.
+- Citations and structured outputs cannot be combined in one request (the API returns 400):
+  a cited answer is plain text with citations; machine-readable output is a separate call.
 
 ## Untrusted content (HARD)
 
@@ -63,5 +65,7 @@ read it before any AI work; gate 8 (evals) enforces it.
 - A change to a prompt, model, retrieval or chunking setting runs the eval suite and reports
   the scores against the last baseline in the build report. A regression beyond the tolerance
   fails gate 8; the developer decides whether to accept a new baseline.
+- LLM-graded metrics use Claude as the judge (configured explicitly — eval libraries often
+  default to another provider); the judge model and prompt are versioned with the baseline.
 - Eval runs cost real money: the build asks before running the full suite; the smoke subset
   (≤ 20 cases) runs without asking.

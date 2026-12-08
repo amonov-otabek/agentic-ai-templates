@@ -24,7 +24,7 @@ Statuses: `todo` · `in-progress` · `done` (derived from the capability checkbo
 | FEAT-03 | Sessions & Streaming | todo | 0/5 | 0 | 2026-12-06 |
 | FEAT-04 | Custom Tools | todo | 0/5 | 0 | 2026-12-06 |
 | FEAT-05 | Approvals & Permissions | todo | 0/5 | 0 | 2026-12-06 |
-| FEAT-06 | MCP & Integrations | todo | 0/4 | 0 | 2026-12-06 |
+| FEAT-06 | MCP & Integrations | todo | 0/5 | 0 | 2026-12-06 |
 | FEAT-07 | Memory & Knowledge | todo | 0/4 | 0 | 2026-12-06 |
 | FEAT-08 | Usage, Budgets & Observability | todo | 0/4 | 0 | 2026-12-06 |
 | FEAT-09 | Evals & Quality Gate | todo | 0/5 | 0 | 2026-12-06 |
