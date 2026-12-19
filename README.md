@@ -6,10 +6,10 @@ and `.claude/skills/` (`setup`, `build`, `review`, `solve`).
 
 | Template | Stack | What it is |
 | --- | --- | --- |
-| `rag-python-api` | FastAPI · PostgreSQL + pgvector · arq · Voyage embeddings + rerank · Claude (`anthropic`) · Ragas | multi-tenant RAG API: ingestion, hybrid retrieval, cited answers, conversations, guardrails, cost tracking, evals |
-| `rag-typescript-api` | Hono · Drizzle + pgvector · BullMQ · Voyage · Claude (`@anthropic-ai/sdk`) | the same RAG API for TypeScript teams |
-| `agent-python-api` | FastAPI · Claude Managed Agents · custom tools · approvals · MCP (FastMCP) | multi-tenant agent API: sessions + streaming, business tools, human approval, memory, budgets, scenario evals |
-| `local-llm-api` | FastAPI · Ollama (GPU Docker) · API keys + quotas · concurrency limiter · OpenAI-compatible routes | private LLM API over open models on your own hardware: model management, chat, embeddings, structured output, usage, per-model evals |
+| `python-rag-api` | FastAPI · PostgreSQL + pgvector · arq · Voyage embeddings + rerank · Claude (`anthropic`) · Ragas | multi-tenant RAG API: ingestion, hybrid retrieval, cited answers, conversations, guardrails, cost tracking, evals |
+| `typescript-rag-api` | Hono · Drizzle + pgvector · BullMQ · Voyage · Claude (`@anthropic-ai/sdk`) | the same RAG API for TypeScript teams |
+| `python-agent-api` | FastAPI · Claude Managed Agents · custom tools · approvals · MCP (FastMCP) | multi-tenant agent API: sessions + streaming, business tools, human approval, memory, budgets, scenario evals |
+| `python-local-llm-api` | FastAPI · Ollama (GPU Docker) · API keys + quotas · concurrency limiter · OpenAI-compatible routes | private LLM API over open models on your own hardware: model management, chat, embeddings, structured output, usage, per-model evals |
 
 Every AI template adds `context/ai-rules.md` (models, prompts, untrusted content, cost, evals)
 and gate 8 — **evals**: a change to a prompt, model, retrieval setting, agent or tool must keep
