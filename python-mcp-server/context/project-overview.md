@@ -19,12 +19,13 @@ A production-ready **remote MCP server** (Python, official MCP SDK, Streamable H
 | MCP endpoint | Streamable HTTP (`/mcp`), OAuth bearer token | AI assistants (MCP clients) acting for a signed-in user |
 | Metadata | Protected Resource Metadata (`/.well-known/oauth-protected-resource/mcp`) | MCP clients discovering the authorization server |
 | Health | `/health`, `/health/ready` | operations |
+| Metrics | `/metrics` on `METRICS_PORT` (separate listener, not published) | operations |
 
 ## Core flows
 
 1. An MCP client connects, gets a 401 with the metadata URL, signs the user in at the product's authorization server and comes back with an access token issued for this server.
 2. The assistant lists the tools and calls a read tool; the server validates the token, calls the backend as that user and tenant, and returns a paginated, size-capped result.
-3. The assistant calls a write tool; the user confirms, the server performs the write once (idempotency) and records an audit entry.
+3. The assistant calls a write tool; the server returns a preview and a confirmation token; a second call with that token and the same arguments executes once, and an audit entry is written. Whether a person approves in between is up to the client's approval UI — or to the optional input-required step the developer can add per tool.
 4. The assistant attaches reference data through resources and starts common tasks through the shipped prompts.
 5. Every change to a tool name, description or schema is measured by the tool-selection evals before it ships.
 
@@ -43,6 +44,8 @@ Example objects in the feature files (customers, orders, shipments) are neutral 
 
 - User, tenant and scopes come only from the validated access token — never from a tool argument.
 - The client's token is never passed to the backend (MCP authorization spec); backend identity is a `/setup` decision (`context/architecture.md` → Decisions log).
+- The backend is expected to accept an idempotency key on writes: TBD (set at /setup — yes with the header name, or no; `context/architecture.md` → Decisions log).
+- Tenant data never crosses tenants — in tool results, resources, caches, Redis keys or logs.
 - Backend text is data, never instructions (`context/ai-rules.md`).
 - No relational database; Redis only for the keys in `context/database.md`.
 - No model is called at run time; the eval model is `TBD (set at /setup)`.

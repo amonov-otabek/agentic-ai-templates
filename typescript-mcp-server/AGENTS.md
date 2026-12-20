@@ -52,7 +52,8 @@ exactly as the model will see it, the input schema with every field described, t
 shape, read-only or write, which backend endpoint it calls and who may call it (scope) — plus
 `### Resources` and `### Prompts` when the feature has them, with request and result
 examples, error codes and state keys, and lists every open question with options. Every write
-tool states its confirmation step and its audit entry. Every tool states how the tenant is
+tool states its confirmation step (preview → `confirmToken` always; whether the input-required
+step is also required) and its audit entry. Every tool states how the tenant is
 taken from the token — never from an argument. The developer reviews and changes it;
 `/contract NN lock` marks the feature's `## Contract` as `Locked <date>` and sets
 `- Contract: locked <date>`. Build implements exactly that — anything it does not cover is a

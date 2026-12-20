@@ -10,7 +10,7 @@ AI-specific rules are in `context/ai-rules.md`. Treat as locked.
 3. **Every change is verifiable** — tests for code, evals for what a model does with the tool surface.
 4. **Clean over clever** — boring, readable code wins; no framework where a function works.
 5. **One thing at a time** — never mix refactoring with feature work, or description changes with code changes.
-6. **Failures are expected** — backend errors, timeouts, rate limits and declined confirmations are normal flow.
+6. **Failures are expected** — backend errors, timeouts, rejected tokens, rate limits and invalid confirmations are normal flow.
 7. **Fix root causes** — never patch symptoms or wrap broken code.
 
 ## Write the smallest complete change
@@ -43,19 +43,21 @@ launch`). `kit_check.py --debt` lists them all.
 - Async all the way down: no blocking I/O in tool handlers (`asyncio.to_thread` for blocking calls such as the JWKS fetch).
 - Pydantic v2 models for every tool input, tool output and backend response; settings via pydantic-settings.
 - Absolute imports from the `app` package; no `..` chains.
-- Errors: raise the typed errors in `app/shared/errors.py` (`BackendError(code, message, fields)`); a tool converts them to `ToolError`. Never bare `except:`; no empty except blocks.
+- Errors: the backend client raises the typed errors in `app/shared/errors.py` (`BackendError(code, message, fields)`); `app/mcp/respond.py` converts them to a coded result built by `app/shared/result.py`. A tool never raises `ToolError` for a coded failure (the SDK would prefix its text). Never bare `except:`; no empty except blocks.
 
 ## Layer rules
 
-- Tools / resources / prompts: identity → scope check → one backend-client call → bounded result. One module each, one `register()` export.
+- Tools / resources: `current_identity()` → `respond(identity, SCOPE, <one backend-client call>)`, which does the scope check, the output bound and the error mapping. Prompts: text + validated arguments only; never call the backend. One module each, one `register()` export.
 - Backend client: the only module that does HTTP; returns typed models or raises `BackendError`.
 - Auth: the only place that reads token claims; everything else receives an `Identity`.
-- Limits and audit: called from the shared middleware and the write-tool path — not re-implemented per tool.
+- Limits and audit: called from the shared middleware, `respond()` and the write-tool path (`app/limits/confirm.py`, `app/audit/audit.py`) — not re-implemented per tool. Redis is touched only by `app/limits/`.
 
 ## Security
 
 - Secrets only via env (validated at boot); never in tool results, resources, prompts, logs or error messages.
-- Access tokens are validated, never stored, never logged, never forwarded to the backend.
+- Access tokens are validated on every request (algorithm allow-list from config; `exp`, `iss`, `aud`, `sub` and the tenant claim required), never stored, never logged, never forwarded to the backend.
+- The confirm token is not user consent: it is never described, in code comments, descriptions or docs, as proof that a person approved (`context/ai-rules.md`).
+- Nothing lives in process memory between requests: no queue, no cache — state is in Redis or nowhere.
 - User, tenant and scopes come from the token only; a tool argument can never widen what the token allows.
 - Never log tool arguments or results that may contain personal data; log ids, tool name, duration, outcome.
 - Rate limits per tenant and per user on every tool call; payload and result size limits on every request.
@@ -64,7 +66,7 @@ launch`). `kit_check.py --debt` lists them all.
 
 - **Where tests live (HARD):** every test file is under `test/` (`main`, `app`, `setup`, `helpers`, `e2e/`), at the path that mirrors its source file — see `context/architecture.md` → **Test structure**.
 - pytest; new behaviour ships with a happy-path test plus at least one error case; the backend, the authorization server and Redis are stubbed in unit tests.
-- Every tool spec has the tenant-isolation case (`context/architecture.md` → Tenant isolation).
+- Every tool, resource, resource-template and prompt spec has its tenant-isolation case (`context/architecture.md` → Tenant isolation) — a gate, not a nice-to-have.
 - Pre-existing tests stay green; a change that breaks them is not done.
 
 ## Comments, TODOs, dependencies

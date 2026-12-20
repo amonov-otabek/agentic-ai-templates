@@ -17,10 +17,12 @@ An assistant can change things in the product for the signed-in user — create,
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
 - [ ] `create_order` / `update_shipment` / `cancel_order` are annotated `readOnlyHint: false` (and `destructiveHint: true` where they remove or cancel) and each needs its own write scope.
-- [ ] Confirmation: a call without `confirmToken` changes nothing and returns a preview (what will change, for which object) plus a `confirmToken` bound to the user, tenant, tool and exact arguments, valid for the TTL in `context/database.md`; only a call with that token and the same arguments executes, and it executes once.
+- [ ] Confirmation, always: a call without `confirmToken` changes nothing and returns a preview (what will change, for which object) plus a `confirmToken` bound to the user, tenant, tool and exact arguments, valid for the TTL in `context/database.md`; only a call with that token and the same arguments executes. Whether a tool also requires the input-required (elicitation) step is taken from its locked contract.
 - [ ] A changed argument, another user's or tenant's `confirmToken`, an expired or unknown one is rejected with `CONFIRMATION_INVALID` and the backend is not called.
-- [ ] Idempotency: the `confirmToken` is the idempotency key — it is sent to the backend with the write and the result is stored in Redis under it; repeating the same confirmed call (a client retry) returns the stored result and does not call the backend again.
-- [ ] Every executed write (success or failure) sends one audit entry to the backend's audit endpoint and one structured log line: user, tenant, tool, target id, outcome, request id — never the argument values.
+- [ ] Exactly once: `src/limits/confirm.ts` moves the token `pending` → `executing` atomically, sends the write with the token as the backend idempotency key, and stores the result as `done`; two parallel confirmed calls send one write; a repeat with a `done` token returns the stored result without calling the backend.
+- [ ] Unknown outcome: a timeout or lost connection on the write returns `BACKEND_UNAVAILABLE` (outcome unknown) and leaves the token `executing`; a repeat follows the `/setup` decision — re-sent with the same idempotency key when the backend honours it, otherwise nothing is re-sent and the result names the read tool to check with. Specs cover both branches.
+- [ ] `src/audit/audit.ts` (created here) sends one audit entry to the backend's audit endpoint before the result is returned, and writes one structured log line, for every confirmed call that was sent to the backend or failed trying — success, backend rejection, unknown outcome: user, tenant, tool, target id, outcome, request id — never the argument values. A preview and a `CONFIRMATION_INVALID` call are not audited.
+- [ ] With Redis unavailable a write tool returns `BACKEND_UNAVAILABLE` (nothing changed) and the backend is not called.
 - [ ] Each write tool has a tenant-isolation spec: a tenant A token can never preview, confirm or change a tenant B object.
 - [ ] `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, and `pnpm test` pass.
 
@@ -34,8 +36,12 @@ orders, shipments) are placeholders — `/setup` replaces them with the product'
 ## Notes
 
 Writes are never retried automatically by the backend client. Confirmation through the protocol's
-input-required result (`inputRequired.elicit`) is an optional addition and a developer decision
-(`context/architecture.md` → Decisions log); the `confirmToken` flow is always there.
+input-required result (`inputRequired.elicit`) is an optional addition the developer decides per
+tool at `/contract` (`context/architecture.md` → Decisions log); the `confirmToken` flow is
+always there. The token proves a second, argument-bound call — not that a person agreed: the
+model receives it and can send it back itself (`context/ai-rules.md` → Untrusted content).
+Needs the `/setup` answer on the backend idempotency key before lock. Delivery failures of the
+audit entry are FEAT-07.
 
 ## Implementation home
 

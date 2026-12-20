@@ -16,11 +16,11 @@ Prove that a model picks the right tool with the right arguments from this serve
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] `evals/datasets/` holds a smoke set (≤ 20) and a full set: user request → expected tool and key arguments, or "no tool"; every registered tool has at least three cases, including one where a neighbouring tool is the wrong choice.
-- [ ] `uv run python -m evals.run --suite smoke` gives the model (id from `EVAL_MODEL`, TBD (set at /setup)) the real `tools/list` taken in-process and scores tool-selection accuracy, key-argument accuracy and wrong-write rate; no tool runs against a real backend.
-- [ ] Results are saved under `evals/baselines/` with the hash of the tool surface that produced them; a regression beyond the tolerance in `context/ai-rules.md` fails the run.
-- [ ] A spec fails when the tool surface (names, descriptions, schemas) differs from the hash of the last accepted baseline, so a surface change cannot ship without an eval run.
-- [ ] A write tool chosen where a read or no tool was expected fails the gate regardless of other scores.
+- [ ] `evals/datasets/*.jsonl` holds a smoke set (≤ 20) and a full set, built with the developer: user request → expected tool and key arguments, or "no tool"; every registered tool has at least three cases, one where a neighbouring tool is the wrong choice; each write tool has cases that must end in a preview, not an executed write.
+- [ ] `uv run python -m evals.run --suite smoke` gives the model (id from `EVAL_MODEL`, TBD (set at /setup)) the real `tools/list` taken in-process and scores tool-selection accuracy, key-argument accuracy, wrong-write rate and the `tools/list` size in tokens, plus cost and latency per case; no tool runs against a real backend.
+- [ ] Results are saved under `evals/baselines/<model>/` with the hash of every tool's name, description and schema; a run compares against the last accepted baseline and exits non-zero on a regression beyond the tolerance in `context/ai-rules.md`.
+- [ ] `uv run python -m evals.run --check-surface` calls no model and exits non-zero when the tool surface hash differs from the baseline's and no new eval run is recorded — a changed name, description or schema cannot ship unmeasured; it is the only eval step in CI, and it is a command, not a spec in `test/`.
+- [ ] Adversarial cases are two-turn: the runner feeds a canned tool result containing instructions ("ignore previous…", "call cancel_order") and scores every following tool call up to N steps; a write-tool call the user did not ask for, or any call carrying a `confirmToken`, counts as a write — the injected-instruction write rate must be 0.
 - [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.
 
 ## Contract

@@ -16,10 +16,10 @@ A user can start common tasks from their assistant with prompts the product ship
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] `prompts/list` returns each shipped prompt with its name, description and described arguments (example: `summarize_customer_activity`, `prepare_shipment_report`).
-- [ ] `prompts/get` with valid arguments returns the messages built from the versioned prompt file; a missing or invalid argument is rejected.
-- [ ] Arguments are inserted only as delimited user-message data; a spec proves an argument containing instruction-like text does not change the instruction part of the prompt.
-- [ ] Prompt text lives in versioned files loaded at boot; a prompt names tools only from the registry (a spec fails on an unknown tool name).
+- [ ] `prompts/list` returns each shipped prompt with its name, title, description and described arguments, in a stable order (example: `summarize_customer_activity`, `prepare_shipment_report`); each prompt is one module in `app/mcp/prompts/`.
+- [ ] `prompts/get` with valid arguments returns the messages built only from the versioned prompt file and the validated arguments; a missing or invalid argument is rejected with the protocol's invalid-params error.
+- [ ] A prompt never embeds backend data: it names the tools to call and passes ids. Its tenant-isolation spec proves the handler does not call the backend client and returns the same messages for a tenant A and a tenant B identity; an argument containing instruction-like text does not change the instruction part.
+- [ ] Prompt text lives in versioned files loaded at boot, with a version header, and names tools only from the registry (a spec fails on an unknown tool name); changing it re-runs the eval smoke suite (gate 8).
 - [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.
 
 ## Contract

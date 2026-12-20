@@ -16,9 +16,10 @@ server work; the gates enforce both.
    shapes per tool.
 3. **Auth before logic.** The token is validated and the scope checked before the handler
    runs; identity comes from the token, never from an argument. Every tool is protected;
-   only health and the metadata document are public.
-4. **Thin handlers.** A handler reads the identity, calls the backend client, bounds the
-   output and returns. Business rules live in the backend.
+   only health and the metadata documents are public.
+4. **Thin handlers.** A handler gets the identity, calls the backend client and returns data.
+   `src/mcp/define.ts` does the rest once for every tool: rate limit, output bound, error
+   mapping, log line, metrics. Business rules live in the backend.
 
 ## Tool design
 
@@ -46,15 +47,33 @@ server work; the gates enforce both.
 
 ## Write tools
 
-- Two steps, one tool: a call without `confirmToken` returns a **preview** and a
+- Two steps, one tool, always: a call without `confirmToken` returns a **preview** and a
   `confirmToken`; a call with the token and the same arguments **executes**. The preview says
   plainly what will change and that nothing has changed yet.
-- The confirmation token is the idempotency key: bound to tenant, user, tool and a hash of
-  the arguments; executes once; a repeat returns the stored result.
-- Every executed write produces one audit entry (backend audit endpoint) and one log line.
-- The backend client never retries a write. A timeout on a write returns
-  `BACKEND_UNAVAILABLE` with the note that the outcome is unknown — the model must check with
-  a read tool, not repeat blindly; a repeat with the same `confirmToken` is safe.
+- What the token guarantees: a second call bound to the same tenant, user, tool and arguments,
+  executed exactly once. What it does not: that a human saw the preview — the model receives
+  the token and can send it back itself. For a tool marked `destructiveHint`, or one that moves
+  money or changes permissions, the developer decides at `/contract` whether to also require
+  the protocol's input-required (elicitation) step or an out-of-band approval.
+- The confirmation token is the idempotency record, with three states
+  (`context/database.md`): `pending` (preview issued) → `executing` (claimed atomically by the
+  first confirmed call; the write is sent to the backend with the token as its idempotency
+  key) → `done` (the result — success or the backend's rejection — is stored). A repeat with a
+  `done` token returns the stored result and does not call the backend.
+- Unknown outcome (timeout, connection lost, crash while `executing`): the call returns
+  `BACKEND_UNAVAILABLE` saying the outcome is unknown. A repeat with the same token then
+  depends on the `/setup` decision *Backend idempotency key*: if the backend honours the key,
+  the same write is re-sent with the same key and its answer stored; if it does not, nothing
+  is re-sent and the result tells the model which read tool shows the current state.
+- The backend client never retries a write on its own.
+- Audit: one entry for every confirmed call that was sent to the backend or failed trying
+  (success, backend rejection, unknown outcome), plus one log line. A preview and a call
+  refused with `CONFIRMATION_INVALID` are logged, not audited. The entry is sent before the
+  result is returned; if delivery fails it is logged at `error` (`audit: true`) and parked in
+  the Redis pending list for the drain loop — by default the tool call still returns its
+  result (changeable at `/setup`).
+- Redis down: a write tool returns `BACKEND_UNAVAILABLE` (nothing changed) and the backend is
+  not called (default, changeable at `/setup`).
 
 ## Errors
 
@@ -63,21 +82,26 @@ server work; the gates enforce both.
 | no / invalid / expired / wrong-audience token | HTTP 401 + `WWW-Authenticate` with `resource_metadata` |
 | token lacks the tool's scope | HTTP 403 + `WWW-Authenticate` `error="insufficient_scope"` |
 | input fails the schema | the SDK's validation error result (`isError`) |
-| backend says no (validation, not found, conflict, forbidden) | `isError` result with the backend's `code` and message |
-| object of another tenant | `isError` `NOT_FOUND` — the same as a missing object |
-| backend down / timeout | `isError` `BACKEND_UNAVAILABLE` |
+| backend 401 / 403 | `isError` `FORBIDDEN` — never says whether the object exists |
+| backend 404, or an object of another tenant | `isError` `NOT_FOUND` — the same as a missing object |
+| any other backend 4xx (validation, conflict, …) | `isError` result with the backend's `code`, message and `fields`, unchanged |
+| backend 5xx / timeout / unparseable envelope | `isError` `BACKEND_UNAVAILABLE` (after read retries; for a write: outcome unknown) |
+| confirm token unknown, expired or for other arguments | `isError` `CONFIRMATION_INVALID` |
+| result cannot be reduced under the size limit | `isError` `RESULT_TOO_LARGE` |
 | rate limit | `isError` `RATE_LIMITED` with seconds to wait |
 | bug in this server | `isError` `INTERNAL_ERROR`; details only in the log, with the request id |
 
 - Error text is written for a model to recover: what was wrong and what to try. It never
   contains stack traces, backend URLs, queries or secrets.
-- Expected failures are results, not exceptions.
+- Expected failures are results, not exceptions. Every error result has the code first in its
+  text (`<CODE>: <message>`) and in `structuredContent.code`; the mapping lives in one place
+  (`src/mcp/define.ts` + `src/shared/result.ts`), never in a tool file.
 
 ## Backend access
 
 - Only through `src/backend/client.ts`: base URL from config, timeout on every call, retry
   (with backoff) on idempotent reads only, response Zod-parsed, error envelope →
-  `BackendError`.
+  `BackendError`. Writes carry the confirm token as the idempotency key.
 - Every call carries the backend identity for the token's user and tenant
   (`context/architecture.md` → Decisions log) and the request id.
 - This server keeps no copy of business data.
@@ -88,5 +112,7 @@ server work; the gates enforce both.
 - Forward the client's access token to the backend, or log it.
 - Build a tool description, title or name from backend data or per-tenant config.
 - Execute a write without a valid confirmation, or without an audit entry.
+- Call `server.registerTool` / `registerResource` / `registerPrompt` outside `src/mcp/define.ts`, or keep anything between requests in memory (queues, caches).
+- Describe the confirm token as proof that a person agreed.
 - Return an unbounded list or a raw backend object.
 - Add a tool, resource or prompt without registering it in `context/api-context.md`.

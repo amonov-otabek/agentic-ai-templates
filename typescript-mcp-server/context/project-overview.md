@@ -19,13 +19,14 @@ The objects used in this template (customers, orders, shipments) are neutral exa
 | --- | --- | --- |
 | MCP endpoint | Streamable HTTP (`POST /mcp`), stateless | MCP clients: AI assistants, IDEs, agent runtimes |
 | Protected Resource Metadata | `GET /.well-known/oauth-protected-resource/mcp` | MCP clients discovering the authorization server |
-| Health / metrics | `GET /health`, `/health/ready`, `/metrics` | operators |
+| Health | `GET /health`, `/health/ready` | operators |
+| Metrics | `GET /metrics` on `METRICS_PORT` (separate listener, not published) | operators |
 
 ## Core flows
 
 1. A client calls `/mcp` without a token, gets 401 with a pointer to the metadata, signs the user in at the product's authorization server and comes back with an access token issued for this server.
 2. The assistant lists the tools and calls a read tool; the server validates the token, takes user and tenant from it, calls the backend as that user and returns a bounded, structured result.
-3. The assistant calls a write tool; the server returns a preview and a confirmation token; after the user agrees, the confirmed call executes once, and an audit entry is written.
+3. The assistant calls a write tool; the server returns a preview and a confirmation token; a second call with that token and the same arguments executes once, and an audit entry is written. Whether a person approves in between is up to the client's approval UI — or to the optional input-required step the developer can add per tool.
 4. The user attaches a resource or picks a prompt the product ships.
 5. Evals measure whether a model picks the right tool with the right arguments before any tool name, description or schema change ships.
 
@@ -41,6 +42,7 @@ The objects used in this template (customers, orders, shipments) are neutral exa
 
 - OAuth 2.1 resource server per the MCP authorization specification; never an authorization server.
 - The client's token is never passed to the backend; how the backend is called as the user is decided at `/setup` (`context/architecture.md` → Decisions log).
+- The backend is expected to accept an idempotency key on writes: TBD (set at /setup — yes with the header name, or no; `context/architecture.md` → Decisions log).
 - Tenant data never crosses tenants — in tool results, resources, caches, Redis keys or logs.
 - Backend data is untrusted content for the model that reads it (`context/ai-rules.md`).
 - Every change to a tool name, description or schema is measured by the eval suite before it ships.

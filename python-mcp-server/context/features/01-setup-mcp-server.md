@@ -16,12 +16,13 @@ Stand up the server every other feature builds on: validated config, the `MCPSer
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The project installs from the lockfile (`uv sync`); `.env.example` lists every key (`MCP_RESOURCE_URL`, `OAUTH_ISSUER_URL`, `OAUTH_JWKS_URL`, `BACKEND_BASE_URL`, `REDIS_URL`, `ALLOWED_HOSTS`, `ALLOWED_ORIGINS`); a missing or invalid key stops the boot and names it.
-- [ ] `app/app.py` `create_app()` builds the `MCPServer` and returns `streamable_http_app(stateless_http=True)`; `uv run uvicorn app.main:app` serves `POST /mcp`, and an SDK `Client` can list tools (an empty list) against it in a spec.
-- [ ] `GET /health` and `GET /health/ready` (Redis, backend and JWKS reachable; 503 if one is down) answer without a token, in the envelope.
-- [ ] A request with an `Origin` that is not allowed gets 403, a `Host` that is not allowed is rejected, and a body over the size limit is rejected — proven in `test/app_spec.py`.
-- [ ] `test/` harness exists per Test structure and passes with no `.env` (backend, authorization server and Redis stubbed); `evals/` runner exists with an empty smoke suite.
-- [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.
+- [ ] The project installs from the lockfile (`uv sync --locked`); `.env.example` lists every key (`PORT`, `METRICS_PORT`, `MCP_RESOURCE_URL`, `AUTH_ISSUER`, `AUTH_JWKS_URL`, `AUTH_ALGORITHMS`, `AUTH_TENANT_CLAIM`, `BACKEND_BASE_URL`, `REDIS_URL`, `ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `MCP_LEGACY_CLIENTS`, `MCP_MAX_BODY_BYTES`, `TOOL_RESULT_MAX_BYTES`, `LOG_LEVEL`); a missing or invalid key stops the boot and names it.
+- [ ] `app/app.py` `create_app()` builds the `MCPServer` and returns `streamable_http_app(stateless_http=True)`; `uv run uvicorn app.main:app` serves `POST /mcp` with no `Mcp-Session-Id`; `GET` and `DELETE /mcp` answer 405 with `Allow: POST`; an SDK `Client` lists tools (an empty list) against it in a spec; a 2025-era client is served or rejected as `MCP_LEGACY_CLIENTS` says.
+- [ ] A request with a `Host` not in `ALLOWED_HOSTS` is answered 421, an `Origin` that is present and not in `ALLOWED_ORIGINS` 403, and a body over `MCP_MAX_BODY_BYTES` 413 — before anything else runs, proven in `test/app_spec.py`.
+- [ ] `GET /health` and `GET /health/ready` (Redis, backend and JWKS reachable; 503 if one is down) answer without a token, in the envelope; `GET /metrics` is served only on `METRICS_PORT` and is 404 on the main port.
+- [ ] `docker build -t python-mcp-server .` succeeds and `docker compose -f docker/compose/docker-compose.dev.yml up` brings up the server and Redis on one named network (publishing `PORT`, not `METRICS_PORT`); `SIGTERM` stops accepting requests, lets in-flight calls finish (with a timeout) and closes the backend client and Redis.
+- [ ] `test/` harness exists per Test structure and passes with no `.env` and no running Redis (backend and authorization server stubbed, `fakeredis` through `test/setup.py`); `evals/` runner exists with an empty smoke suite and `--check-surface`.
+- [ ] Every row of `context/architecture.md` → Commands runs: `ruff check`, `ruff format --check`, `mypy`, `pytest --ignore=test/e2e`, `pytest test/e2e`, the Coverage command (`pytest-cov`) and `evals.run --check-surface`; a CI workflow runs them on every push — and no eval step that calls a model.
 
 ## Contract
 

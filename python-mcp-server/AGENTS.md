@@ -51,7 +51,8 @@ model reads it instead of a developer. A feature's surface is decided before any
 will see it, input schema with every field described, output shape, read-only or write, the
 backend endpoint it calls, who may call it), plus `### Resources` and `### Prompts` when the
 feature has them, and lists every open question with options. Every write tool states its
-confirmation step and its audit entry; every tool states how the tenant is taken from the
+confirmation step (preview → `confirmToken` always; whether the input-required step is also
+required) and its audit entry; every tool states how the tenant is taken from the
 token — never from an argument; the developer reviews and changes it; `/contract NN lock` marks the
 feature's `## Contract` as `Locked <date>` and sets `- Contract: locked <date>`. Build
 implements exactly that — anything it does not cover is a question, never an invention — and
@@ -213,7 +214,8 @@ changed since you read it, re-read and re-apply.
 7. Contract: tool names, description text, input and output schemas, annotations and error codes
    match the feature's locked `## Contract`; Redis keys and TTLs match `context/database.md`
 8. Evals (tool-surface work only): any change to a tool name, description or schema, a prompt or
-   the server instructions runs the eval smoke suite and reports scores vs. the baseline; a regression beyond the
+   the server instructions runs the eval smoke suite and reports scores vs. the baseline (CI runs only
+   the no-model surface check, `evals.run --check-surface`); a regression beyond the
    tolerance in `context/ai-rules.md` fails (full suite only with the developer's go-ahead)
 
 ## 6. Decisions belong to the developer

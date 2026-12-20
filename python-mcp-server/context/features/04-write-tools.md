@@ -10,18 +10,20 @@
 
 ## Goal
 
-An assistant can change business objects for the user — create, update, delete style actions — only after the user confirms, exactly once, and with an audit entry.
+An assistant can change business objects for the user — create, update, delete style actions — and nothing changes without a second, argument-bound confirmed call; the write happens exactly once and is audited.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] `create_shipment` (example) asks for confirmation by elicitation when the client declares it, and performs the write only on accept; decline or cancel returns `NOT_CONFIRMED` and the backend is not called.
-- [ ] For a client without elicitation the same tool returns a preview and a single-use confirm token; the second call with the token performs the write; an unknown, expired, reused or mismatched token returns `CONFIRMATION_INVALID`.
-- [ ] `update_order` (example) sends an idempotency key; repeating the same call inside the window returns the first outcome and the backend receives one write.
-- [ ] `cancel_order` (example) declares `destructive_hint=True`; every write tool declares `read_only_hint=False` and requires the write scope (a read-only token gets `FORBIDDEN`).
-- [ ] Every write attempt — success, backend error, declined — produces one audit entry (who, tenant, tool, object id, outcome, request id) sent to the backend's audit endpoint and logged; no argument values with personal data in it.
-- [ ] Tenant isolation: for every write tool, a token of tenant A targeting tenant B's object changes nothing and returns `NOT_FOUND`.
+- [ ] `create_shipment` / `update_order` / `cancel_order` (examples) declare `read_only_hint=False` (and `destructive_hint=True` where they remove or cancel) and each needs its own write scope (a read-only token gets `FORBIDDEN`).
+- [ ] Confirmation, always: a call without `confirmToken` changes nothing and returns a preview (what will change, for which object) plus a `confirmToken` bound to the user, tenant, tool and exact arguments, valid for the TTL in `context/database.md`; only a call with that token and the same arguments executes. Whether a tool also requires the input-required (elicitation) step is taken from its locked contract.
+- [ ] A changed argument, another user's or tenant's `confirmToken`, an expired or unknown one is rejected with `CONFIRMATION_INVALID` and the backend is not called.
+- [ ] Exactly once: `app/limits/confirm.py` moves the token `pending` → `executing` atomically, sends the write with the token as the backend idempotency key, and stores the result as `done`; two parallel confirmed calls send one write; a repeat with a `done` token returns the stored result without calling the backend.
+- [ ] Unknown outcome: a timeout or lost connection on the write returns `BACKEND_UNAVAILABLE` (outcome unknown) and leaves the token `executing`; a repeat follows the `/setup` decision — re-sent with the same idempotency key when the backend honours it, otherwise nothing is re-sent and the result names the read tool to check with. Specs cover both branches.
+- [ ] `app/audit/audit.py` (created here) sends one audit entry to the backend's audit endpoint before the result is returned, and writes one structured log line, for every confirmed call that was sent to the backend or failed trying — success, backend rejection, unknown outcome: user, tenant, tool, target id, outcome, request id — never the argument values. A preview and a `CONFIRMATION_INVALID` call are not audited.
+- [ ] With Redis unavailable a write tool returns `BACKEND_UNAVAILABLE` (nothing changed) and the backend is not called.
+- [ ] Tenant isolation: for every write tool, a token of tenant A can never preview, confirm or change a tenant B object.
 - [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.
 
 ## Contract
@@ -36,6 +38,13 @@ description and eval rules in `context/ai-rules.md`.
 
 Example objects are placeholders (see FEAT-03). Which actions are exposed as write tools at all
 is a developer decision per tool; money movements and permission changes need an explicit yes.
+Writes are never retried automatically by the backend client. Confirmation through the
+protocol's input-required result (a `Resolve` parameter returning `Elicit`) is an optional
+addition the developer decides per tool at `/contract` (`context/architecture.md` → Decisions
+log); the `confirmToken` flow is always there. The token proves a second, argument-bound call —
+not that a person agreed: the model receives it and can send it back itself
+(`context/ai-rules.md` → Untrusted content). Needs the `/setup` answer on the backend
+idempotency key before lock. Delivery failures of the audit entry are FEAT-07.
 
 ## Implementation home
 

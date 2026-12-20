@@ -16,12 +16,12 @@ An assistant can look things up in the product for the signed-in user: list, get
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] `list_customers` / `list_orders` / `list_shipments` return one page (`limit` 1–50, opaque `cursor`), with `nextCursor` when more exist; each is annotated `readOnlyHint: true`.
+- [ ] `list_customers` / `list_orders` / `list_shipments` return one page (`limit` 1–50, opaque `cursor`), with `nextCursor` when more exist; each is annotated `readOnlyHint: true`; no page number, total or backend paging field reaches the model.
 - [ ] `get_customer` / `get_order` / `get_shipment` return one object by id as `structuredContent` matching the tool's `outputSchema`, plus the same JSON as a text block; an id of another tenant returns `isError` with `NOT_FOUND`.
 - [ ] `search_orders` filters by the fields the contract lists (validated allowlist); free-text input is passed to the backend as data, never built into a URL path or a filter expression by hand.
-- [ ] Every result is bounded: fields limited to the contract's output shape, long text truncated with a marker, total size under the limit in `context/api-rules.md`; over-limit lists say how to narrow the query.
-- [ ] A backend error (`{ success:false, error }`) becomes an `isError` result carrying the backend's `code` and message; a timeout becomes `BACKEND_UNAVAILABLE`; no stack trace or backend URL reaches the client.
-- [ ] Each tool has a tenant-isolation spec: with a tenant A token the result never contains tenant B data, for every input including ids that belong to B.
+- [ ] Every result is bounded by `src/mcp/define.ts` + `src/limits/output.ts` (from FEAT-02) — no tool file bounds its own output: fields limited to the contract's output shape, long text truncated with a marker, total size under `TOOL_RESULT_MAX_BYTES`; a list that cannot fit returns `RESULT_TOO_LARGE` saying how to narrow the query.
+- [ ] A backend error (`{ success:false, error }`) becomes an `isError` result through the one mapping: 401 / 403 → `FORBIDDEN`, 404 → `NOT_FOUND`, any other 4xx the backend's `code`, message and `fields`; a timeout or 5xx becomes `BACKEND_UNAVAILABLE`; no stack trace or backend URL reaches the client.
+- [ ] Each tool has a tenant-isolation spec: with a tenant A token the result never contains tenant B data, for every input including ids that belong to B, and the stubbed backend records no call scoped to tenant B.
 - [ ] `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, and `pnpm test` pass.
 
 ## Contract

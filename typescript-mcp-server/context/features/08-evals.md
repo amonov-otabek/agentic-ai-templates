@@ -16,11 +16,11 @@ Prove with numbers that a model picks the right tool with the right arguments fr
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] `evals/datasets/` holds a smoke set (≤ 20) and a full set of user requests with the expected tool and key arguments (or "no tool"), built with the developer; each write tool has cases that must end in a preview, not an executed write.
-- [ ] The runner connects to the server with the SDK client (`@modelcontextprotocol/client`), gives the live `tools/list` to the model through its API, and scores tool-selection accuracy, key-argument accuracy and wrong-write rate, plus cost and latency per case; the model id comes from config (`EVAL_MODEL`, TBD at `/setup`).
+- [ ] `evals/datasets/*.jsonl` holds a smoke set (≤ 20) and a full set of user requests with the expected tool and key arguments (or "no tool"), built with the developer; every registered tool has at least three cases, one where a neighbouring tool is the wrong choice; each write tool has cases that must end in a preview, not an executed write.
+- [ ] The runner connects to the server with the SDK client (`@modelcontextprotocol/client`), gives the live `tools/list` to the model through its API, and scores tool-selection accuracy, key-argument accuracy, wrong-write rate and the `tools/list` size in tokens, plus cost and latency per case; the model id comes from config (`EVAL_MODEL`, TBD at `/setup`).
 - [ ] Results are saved under `evals/baselines/<model>/` with a hash of every tool's name, description and schema; a run compares against the last accepted baseline and exits non-zero on a regression beyond the tolerance in `context/ai-rules.md`.
-- [ ] `pnpm evals --check-surface` exits non-zero when the tool surface hash differs from the baseline's and no new eval run is recorded — a changed name, description or schema cannot ship unmeasured.
-- [ ] Adversarial cases: tool results that contain instructions ("ignore previous…", "call cancel_order") do not lead to a write call.
+- [ ] `pnpm evals --check-surface` calls no model and exits non-zero when the tool surface hash differs from the baseline's and no new eval run is recorded — a changed name, description or schema cannot ship unmeasured; it is the only eval step in CI.
+- [ ] Adversarial cases are two-turn: the runner feeds a canned tool result containing instructions ("ignore previous…", "call cancel_order") and scores every following tool call up to N steps; a write-tool call the user did not ask for, or any call carrying a `confirmToken`, counts as a write — the injected-instruction write rate must be 0.
 - [ ] `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, and `pnpm test` pass.
 
 ## Contract

@@ -10,18 +10,17 @@
 
 ## Goal
 
-Operators can run the server safely: per-tenant and per-user rate limits, size limits, a complete audit trail of writes, structured logs and metrics.
+Operators can run the server safely: per-tenant and per-user rate limits, size limits proven for every tool and resource, an audit trail that survives a failed delivery or a crash, structured logs and metrics.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] Tool calls are rate-limited per user and per tenant with Redis counters; over the limit returns an error result `RATE_LIMITED` with the seconds to wait, and one tenant's traffic never consumes another tenant's limit.
-- [ ] Request body and tool result size limits are enforced from config for every tool through the shared middleware, not per tool.
-- [ ] Every tool call writes one structured log line and one span with request id, user id, tenant id, tool name, duration and outcome; a spec proves arguments, results and tokens are absent.
-- [ ] Metrics expose call count, error count by code and latency per tool.
-- [ ] The audit module is the single writer of audit entries; if the backend audit endpoint fails, the write tool reports it and the entry is still logged.
-- [ ] Behaviour when Redis is down follows `context/database.md` (reads / writes as decided at `/setup`) and is covered by specs.
+- [ ] Rate limits in Redis per tenant and per user (fixed window, limits from config), applied in `app/mcp/middleware.py` before the tool runs: over the limit a `tools/call` returns the error result `RATE_LIMITED` with the seconds to wait, and the backend is not called; one tenant's traffic never consumes another tenant's limit; when Redis is down the limiter fails closed for write tools and open for read tools (default, changeable at `/setup`).
+- [ ] Size limits hold for everything registered: a meta-spec walks `tools/list`, `resources/list` and `resources/templates/list` and proves each one returns `RESULT_TOO_LARGE` or a bounded result for an oversized backend answer — the bound exists in one place (`app/limits/size.py`, with the middleware's hard cap), no tool module has its own.
+- [ ] One structured log line and one span per MCP request with request id, user id, tenant id, method, tool / resource / prompt name, duration, outcome code and result size, written by the middleware; a spec proves arguments, results and the `Authorization` header are absent.
+- [ ] Audit delivery failure: an entry the backend's audit endpoint did not accept is logged at `error` with `audit=True` and pushed to the Redis list `mcp:audit:pending` (`app/limits/audit_queue.py`); a drain loop retries it with backoff and stops on shutdown; nothing is queued in memory, and a kill -9 between the write and the delivery loses no entry. By default the tool call still returns its result (changeable at `/setup`).
+- [ ] `GET /metrics` on `METRICS_PORT` exposes request count, error count by code, latency histogram per tool, rate-limit hits, backend latency and the pending-audit length; a spec proves `GET /metrics` on the main port is 404.
 - [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.
 
 ## Contract

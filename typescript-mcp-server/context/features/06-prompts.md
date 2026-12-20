@@ -16,10 +16,10 @@ The product ships a small set of reusable prompts (e.g. "summarise this customer
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] Each prompt is one file in `src/mcp/prompts/` with a name, title, description and a Zod `argsSchema` whose fields are all described; prompts appear in `prompts/list` in a stable order.
+- [ ] Each prompt is one file in `src/mcp/prompts/`, registered through `definePrompt`, with a name, title, description and a Zod `argsSchema` whose fields are all described; prompts appear in `prompts/list` in a stable order.
 - [ ] `prompts/get` returns messages built only from the versioned prompt text and the validated arguments; an invalid argument is rejected with the protocol's invalid-params error.
-- [ ] A prompt never embeds backend data: it names the tools to call and passes ids, so data arrives later as tool results (a spec proves a prompt handler does not call the backend client).
-- [ ] Prompt text carries a version header; changing it re-runs the eval smoke suite (gate 8).
+- [ ] A prompt never embeds backend data: it names the tools to call and passes ids, so data arrives later as tool results. Its tenant-isolation spec proves the handler does not call the backend client and returns the same messages for a tenant A and a tenant B identity; an argument containing instruction-like text does not change the instruction part.
+- [ ] Prompt text carries a version header and names tools only from the registry (a spec fails on an unknown tool name); changing it re-runs the eval smoke suite (gate 8).
 - [ ] `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, and `pnpm test` pass.
 
 ## Contract

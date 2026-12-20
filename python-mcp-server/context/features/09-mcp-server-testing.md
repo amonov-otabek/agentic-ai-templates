@@ -17,10 +17,11 @@ A fast, self-contained test suite with the backend, the authorization server and
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
 - [ ] `test/` follows `context/architecture.md` → Test structure exactly.
-- [ ] Tool, resource and prompt specs use the SDK in-process client (`Client(server)`) with a signed-in identity from `test/helpers.py`; the backend is an `httpx2.MockTransport` stub — no network.
-- [ ] Every tool and resource template has specs for valid input, invalid input (schema rejects) and the tenant-isolation case; a check fails the suite when a registered tool has no tenant-isolation case.
-- [ ] `test/e2e/` enters the app lifespan and uses `Client(streamable_http_client(…))` over `httpx2.ASGITransport`: 401 + metadata discovery, a read tool, a confirmed write tool, and a tenant A token against tenant B data.
-- [ ] Coverage ≥ 80% on `auth/`, `mcp/`, `backend/`, `limits/`, `audit/`; CI runs lint, types, tests, e2e and the eval smoke suite.
+- [ ] Tool, resource and prompt specs use the SDK in-process client (`Client(server)`) with a signed-in identity from `test/helpers.py`; the backend is an `httpx2.MockTransport` stub and Redis is `fakeredis` — no network, no model API.
+- [ ] Auth specs sign tokens with a local key pair and a local JWKS: valid, expired, wrong issuer, wrong audience, no `exp`, `alg: none`, HS256 signed with the public key, missing `sub`, missing tenant claim, missing scope — each with the exact status and `WWW-Authenticate` value (or the `FORBIDDEN` result for a tool's own scope).
+- [ ] Tenant isolation is complete: a meta-spec lists every registered tool, resource, resource template and prompt and fails if one has no tenant-isolation spec.
+- [ ] `test/e2e/` enters the app lifespan and uses `Client(streamable_http_client(…))` over `httpx2.ASGITransport`: metadata discovery → 401 → token → list → read tool → preview → confirm → the same confirm again returns the stored result → audit entry seen once by the stubbed backend; and a tenant A token against tenant B data.
+- [ ] Coverage ≥ 80% on `auth/`, `mcp/`, `backend/`, `limits/`, `audit/` (the Coverage command); CI runs lint, format check, types, tests, e2e and the eval surface check — no model call.
 - [ ] `ruff check`, `ruff format --check`, `mypy`, and `pytest --ignore=test/e2e` pass.
 
 ## Contract

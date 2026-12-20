@@ -16,10 +16,10 @@ A client can attach stable reference data from the product — status lists, cat
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] Fixed resources (e.g. `ref://order-statuses`) are registered with a title, description and MIME type and appear in `resources/list` in a stable order.
+- [ ] Fixed resources (e.g. `ref://order-statuses`) are registered through `defineResource` with a title, description and MIME type and appear in `resources/list` in a stable order.
 - [ ] Resource templates (e.g. `product://customers/{customerId}`) appear in `resources/templates/list`; reading one resolves the object through the backend client for the token's tenant.
 - [ ] Reading a URI of another tenant, an unknown URI or a malformed id returns the protocol's resource-not-found error (`-32602`), with no hint that the object exists elsewhere.
-- [ ] Resource contents are bounded by the same size limit as tool results and carry the correct `mimeType`; text from backend data is returned as content only, never placed in a resource name, title or description.
+- [ ] Resource contents are bounded by the same size limit as tool results (`src/limits/output.ts`, from FEAT-02) and carry the correct `mimeType`; text from backend data is returned as content only, never placed in a resource name, title or description.
 - [ ] Each resource and template has a tenant-isolation spec.
 - [ ] `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, and `pnpm test` pass.
 

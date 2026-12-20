@@ -48,14 +48,16 @@ launch`). `kit_check.py --debt` lists them all.
 ## Layer rules
 
 - `app.ts` / middleware: host + Origin check → token validation → hand the request to the MCP handler (which runs each registration's scope challenge).
-- Tool / resource handlers `(args, ctx)`: identity from `src/auth/identity.ts` → backend client → bound the output → result. No business rules.
+- Tool / resource handlers `(args, identity)`: registered only through `src/mcp/define.ts`, which supplies the identity (`src/auth/identity.ts`), the rate limit, the output bound, the error mapping, the log line and the metrics; the handler calls the backend client and returns data. No business rules, no `try / catch` around the backend call to build an error result by hand.
 - Backend client: the only `fetch`; timeout on every call; retry on idempotent reads only; never retries a write.
 - Prompts: text + validated arguments only; never call the backend.
 
 ## Security
 
 - Secrets only via env (validated at boot); never in tool descriptions, tool results, logs or prompt files.
-- Access tokens are validated on every request and never stored, logged, echoed or forwarded to the backend.
+- Access tokens are validated on every request (algorithm allow-list from config; `exp`, `sub` and the tenant claim required) and never stored, logged, echoed or forwarded to the backend.
+- The confirm token is not user consent: it is never described, in code comments, descriptions or docs, as proof that a person approved (`context/ai-rules.md`).
+- Nothing lives in process memory between requests: no queue, no cache — state is in Redis or nowhere.
 - User, tenant and scopes come from the validated token only — never from a tool argument, a header the client sets, or backend data.
 - Never log tool arguments, tool results or resource contents (they may hold personal data); log ids, names, codes and durations.
 - Rate limits per tenant and per user on every tool call; request and result size limits everywhere.
@@ -65,7 +67,7 @@ launch`). `kit_check.py --debt` lists them all.
 
 - **Where tests live (HARD):** every test file is under `test/` (`main`, `app`, `setup`, `helpers`, `e2e/`), at the path that mirrors its source file — see `context/architecture.md` → **Test structure**.
 - Vitest; new behaviour ships with a happy-path test plus at least one error case; the backend, the authorization server, Redis and model APIs are stubbed in unit specs.
-- Every tool, resource and template spec includes its tenant-isolation cases — a gate, not a nice-to-have.
+- Every tool, resource, resource-template and prompt spec includes its tenant-isolation cases — a gate, not a nice-to-have.
 - Pre-existing tests stay green; a change that breaks them is not done.
 
 ## Comments, TODOs, dependencies
